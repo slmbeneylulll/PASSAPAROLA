@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PASSAPAROLA | A–Z Türkçe-İngilizce Kelime Oyunu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0b1021;
+      --bg-mid: #161d3a;
+      --accent-gold: #fbbf24;
+      --accent-cyan: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    h1, h2, h3, .display-font {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.22), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(251, 191, 36, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 80%, rgba(14, 165, 233, 0.14), transparent 45%),
+        linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #070b16 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Parlayan stüdyo halkası ve ortadaki PASSAPAROLA göbeği */
+    .wheel-glow {
+      box-shadow:
+        0 0 50px rgba(56, 189, 248, 0.16),
+        0 0 90px rgba(99, 102, 241, 0.12),
+        inset 0 0 36px rgba(251, 191, 36, 0.1);
+    }
+
+    .passaparola-core {
+      background: radial-gradient(circle at 30% 25%, #3730a3 0%, #1e1b4b 65%, #090d1a 100%);
+      box-shadow:
+        0 0 30px rgba(251, 191, 36, 0.28),
+        inset 0 0 22px rgba(56, 189, 248, 0.22);
+    }
+
+    @keyframes activePulse {
+      0%, 100% {
+        transform: translate(-50%, -50%) scale(1.18);
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.8), 0 0 22px rgba(251, 191, 36, 0.95);
+      }
+      50% {
+        transform: translate(-50%, -50%) scale(1.26);
+        box-shadow: 0 0 0 8px rgba(251, 191, 36, 0), 0 0 30px rgba(251, 191, 36, 1);
+      }
+    }
+
+    .wheel-letter {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      user-select: none;
+    }
+
+    .wheel-letter.is-current {
+      animation: activePulse 1.5s infinite;
+      z-index: 25;
+    }
+
+    .wheel-letter:hover:not(.is-current) {
+      transform: translate(-50%, -50%) scale(1.14);
+      z-index: 20;
+    }
+
+    /* Üst hızlı erişim harf şeridi */
+    .quick-strip::-webkit-scrollbar {
+      height: 5px;
+    }
+    .quick-strip::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+
+    /* Çekmece (Drawer) geçişi */
+    .drawer-panel {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- ===================================================================== -->
+  <!-- ÜST BAŞLIK VE TEK OYUNCU SIRALI TUR ÇUBUĞU                         -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo & Başlık -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-slate-950 font-black text-2xl flex items-center justify-center shadow-lg shadow-amber-500/25 display-font">
+          P
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-wide text-white display-font">PASSAPAROLA</h1>
+            <span class="hidden md:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+              Tek Oyuncu • Sıralı Turlar
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Aktif Oyuncu: <span id="headerPlayerName" class="text-amber-300 font-bold">Oyuncu 1</span>
+            • Tur: <span id="headerRoundText" class="text-sky-300 font-semibold">1/3 Kolay (A1/A2)</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Sıralı Zorluk Adımları (Kolay -> Orta -> Zor) -->
+      <div class="flex items-center gap-1.5 bg-slate-900/95 p-1.5 rounded-2xl border border-slate-800" id="roundStepper">
+        <button type="button" onclick="selectDifficultyRound(0)" data-round="0"
+          class="round-step-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-emerald-400 text-slate-950 shadow">
+          <span>1. Kolay</span>
+          <span class="opacity-80">(A1/A2)</span>
+        </button>
+        <button type="button" onclick="selectDifficultyRound(1)" data-round="1"
+          class="round-step-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <span>2. Orta</span>
+          <span class="opacity-80">(B1)</span>
+        </button>
+        <button type="button" onclick="selectDifficultyRound(2)" data-round="2"
+          class="round-step-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <span>3. Zor</span>
+          <span class="opacity-80">(C1)</span>
+        </button>
+      </div>
+
+      <!-- Sağ Kontroller: Sunucu Kartları, Oyuncu Değiştir, Sıfırla -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openStudyDrawer()"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-indigo-600/25 flex items-center gap-1.5 transition active:scale-95">
+          <span>📚</span>
+          <span>Sunucu Kartları</span>
+        </button>
+        <button type="button" onclick="openPlayerModal()" title="Oyuncu Adı / Yeni Oyuncu Sırası"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-95">
+          <span>🎮</span>
+          <span class="hidden sm:inline">Oyuncu</span>
+        </button>
+        <button type="button" onclick="resetCurrentRound()" title="Mevcut Turu Sıfırla"
+          class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95">
+          🔄
+        </button>
+      </div>
+    </div>
+
+    <!-- Üst Hızlı Erişim Harf Şeridi (A - Z) -->
+    <div class="border-t border-slate-800/70 bg-slate-900/60">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2">
+        <div id="topLetterStrip" class="quick-strip flex items-center gap-1.5 overflow-x-auto pb-1">
+          <!-- JS ile A-Z butonları oluşturulacak -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- ANA SAHNE: SOLDA BÜYÜK YUVARLAK ÇARK, SAĞDA SORU & 4 ŞIK + PAS       -->
+  <!-- ===================================================================== -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Sol Kolon (6 Birim): Ortada PASSAPAROLA Yazan Yuvarlak Alfabe Çarkı -->
+    <section class="lg:col-span-6 flex flex-col items-center">
+      <!-- Oyuncu Tur Durum Bandı -->
+      <div class="w-full max-w-[470px] mb-3 px-4 py-2.5 rounded-2xl bg-slate-900/85 border border-slate-800 flex items-center justify-between text-xs sm:text-sm">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-slate-300">Sıra: <strong id="turnPlayerLabel" class="text-white">Oyuncu 1</strong></span>
+        </div>
+        <span id="turnDifficultyBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+          Kolay (A1/A2) • Max 26 Puan
+        </span>
+      </div>
+
+      <!-- Yuvarlak Alfabe Çarkı -->
+      <div class="relative w-full max-w-[470px] aspect-square flex items-center justify-center my-1">
+        <div class="absolute inset-3 rounded-full border-2 border-dashed border-sky-400/25 wheel-glow pointer-events-none"></div>
+        <div class="absolute inset-11 rounded-full border border-indigo-400/20 pointer-events-none"></div>
+
+        <!-- Ortada Kocaman PASSAPAROLA Yazısı -->
+        <div class="passaparola-core relative z-10 w-[46%] h-[46%] rounded-full border-4 border-amber-400/85 flex flex-col items-center justify-center text-center p-2.5 select-none">
+          <span class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-[0.22em] text-amber-300/90">
+            A–Z KELİME ÇARKI
+          </span>
+          <div class="text-base sm:text-2xl font-black tracking-wide bg-gradient-to-b from-white via-amber-100 to-amber-400 bg-clip-text text-transparent display-font mt-0.5">
+            PASSAPAROLA
+          </div>
+          <div id="centerActiveLetter"
+            class="mt-1.5 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-amber-400 text-slate-950 font-black text-lg sm:text-2xl flex items-center justify-center shadow-md display-font">
+            A
+          </div>
+          <span id="centerScoreHint" class="mt-1 text-[10px] font-bold text-slate-300">
+            Doğru +1 • Pas 0 • Yanlış -1
+          </span>
+        </div>
+
+        <!-- Çevreye Dizilen Harfler -->
+        <div id="circularAlphabet" class="absolute inset-0"></div>
+      </div>
+
+      <!-- Tur Puan Kartları (Doğru +1, Pas 0, Yanlış -1, Tur Puanı / 26) -->
+      <div class="w-full max-w-[470px] mt-4 grid grid-cols-4 gap-2 text-center">
+        <div class="p-2.5 rounded-2xl bg-slate-900/90 border border-amber-400/40">
+          <div class="text-[10px] sm:text-[11px] font-extrabold uppercase text-amber-300">Tur Puanı</div>
+          <div id="statRoundPoints" class="text-lg sm:text-2xl font-black text-white tabular-nums">0<span class="text-xs text-slate-400">/26</span></div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-slate-900/90 border border-emerald-500/35">
+          <div class="text-[10px] sm:text-[11px] font-extrabold uppercase text-emerald-400">Doğru (+1)</div>
+          <div id="statCorrect" class="text-lg sm:text-2xl font-black text-emerald-300 tabular-nums">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-slate-900/90 border border-sky-500/35">
+          <div class="text-[10px] sm:text-[11px] font-extrabold uppercase text-sky-400">Pas (0)</div>
+          <div id="statPass" class="text-lg sm:text-2xl font-black text-sky-300 tabular-nums">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-slate-900/90 border border-rose-500/35">
+          <div class="text-[10px] sm:text-[11px] font-extrabold uppercase text-rose-400">Yanlış (-1)</div>
+          <div id="statWrong" class="text-lg sm:text-2xl font-black text-rose-300 tabular-nums">0</div>
+        </div>
+      </div>
+
+      <!-- 3 Zorluk Toplam Puan Özeti -->
+      <div class="w-full max-w-[470px] mt-2.5 px-4 py-2.5 rounded-2xl bg-slate-900/70 border border-slate-800/90 flex items-center justify-between text-xs text-slate-300">
+        <span>3 Tur Toplam Puanı (Max 78):</span>
+        <strong id="statTotalAllRounds" class="text-sm font-black text-amber-300 tabular-nums">0 Puan</strong>
+      </div>
+    </section>
+
+    <!-- Sağ Kolon (6 Birim): Soru Kartı (TR/EN Tanım + TR/EN Boşluklu Cümle + 4 Şık + Pas) -->
+    <section class="lg:col-span-6">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl">
+        <!-- Kart Başlığı -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div class="flex items-center gap-3">
+            <div id="questionLetterBadge"
+              class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 font-black text-2xl flex items-center justify-center shadow-lg display-font">
+              A
+            </div>
+            <div>
+              <div id="questionLetterMeta" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                A HARFİ • İLE BAŞLAYAN KELİME
+              </div>
+              <h2 id="questionPromptTitle" class="text-base sm:text-lg font-bold text-white">
+                Tanıma ve cümlelere uygun kelimeyi bul!
+              </h2>
+            </div>
+          </div>
+
+          <button type="button" onclick="pronounceTargetWord()" title="Kelimeyi İngilizce Seslendir"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+            <span>🔊</span>
+            <span>Seslendir</span>
+          </button>
+        </div>
+
+        <!-- Türkçe ve İngilizce Tanımlar -->
+        <div class="mt-4 grid grid-cols-1 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-slate-800">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-1">
+              🇹🇷 Türkçe Tanım
+            </div>
+            <p id="trDefinitionText" class="text-sm sm:text-base font-semibold text-white leading-relaxed"></p>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-slate-800">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300 mb-1">
+              🇬🇧 English Definition
+            </div>
+            <p id="enDefinitionText" class="text-sm font-medium text-slate-200 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Hem İngilizce Hem Türkçe Boşluk Doldurmalı Örnek Cümleler -->
+        <div class="mt-3 p-4 rounded-2xl bg-indigo-950/45 border border-indigo-500/30 space-y-2.5">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">
+            💬 Örnek Cümleler (Boşluğu Doldur)
+          </div>
+
+          <div>
+            <span class="text-[11px] font-bold text-sky-300 uppercase mr-1.5">EN:</span>
+            <span id="enExampleText" class="text-sm sm:text-base font-semibold text-white italic"></span>
+          </div>
+
+          <div class="pt-2 border-t border-indigo-500/20">
+            <span class="text-[11px] font-bold text-amber-300 uppercase mr-1.5">TR:</span>
+            <span id="trExampleText" class="text-sm sm:text-base font-medium text-indigo-100 italic"></span>
+          </div>
+        </div>
+
+        <!-- 4 Çoktan Seçmeli Şık (A, B, C, D) -->
+        <div id="optionsGrid" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- JS ile 4 şık butonu oluşturulacak -->
+        </div>
+
+        <!-- Pas Butonu ve Anlık Geri Bildirim -->
+        <div class="mt-4 pt-3 border-t border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <p id="answerFeedback" class="text-xs sm:text-sm font-bold text-slate-300 min-h-[22px] flex items-center"></p>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="pasButton" onclick="handlePass()"
+              class="px-5 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm shadow-lg shadow-sky-600/20 flex items-center justify-center gap-1.5 transition active:scale-95">
+              <span>⏭️</span>
+              <span>PAS (0 Puan)</span>
+            </button>
+            <button type="button" id="nextButton" onclick="advanceAfterFeedback()"
+              class="hidden px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-400/20 transition active:scale-95">
+              Sıradaki Harf →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- SUNUCU KARTLARI ÇEKMECESİ (OKUNUŞ REHBERİ, ANLAMLAR VE TAM CÜMLELER) -->
+  <!-- ===================================================================== -->
+  <div id="studyDrawerBackdrop" onclick="closeStudyDrawer()"
+    class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm"></div>
+  <aside id="studyDrawer" aria-label="Sunucu Kartları"
+    class="drawer-panel fixed top-0 right-0 z-50 h-full w-full max-w-2xl bg-slate-900 border-l border-slate-700 shadow-2xl translate-x-full flex flex-col">
+    <!-- Çekmece Üstü -->
+    <div class="p-4 sm:p-5 border-b border-slate-800 bg-slate-950/70 flex items-center justify-between gap-3">
+      <div>
+        <h3 class="text-lg sm:text-xl font-bold text-white display-font flex items-center gap-2">
+          <span>📚</span>
+          <span>Sunucu Kartları (Okunuş & Cevap Rehberi)</span>
+        </h3>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Sınıfa sormadan önce kelimelerin Türkçe okunuşlarına ve tam cümlelerine buradan göz atabilirsin!
+        </p>
+      </div>
+      <button type="button" onclick="closeStudyDrawer()"
+        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-white text-xs font-extrabold transition">
+        ✕ Kapat
+      </button>
+    </div>
+
+    <!-- Zorluk Sekmeleri ve Arama -->
+    <div class="p-3 sm:p-4 border-b border-slate-800 bg-slate-900/90 flex flex-wrap items-center gap-2">
+      <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button type="button" onclick="setDrawerDifficulty(0)" data-drawer-diff="0"
+          class="drawer-diff-btn px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-400 text-slate-950">
+          Kolay (A1/A2)
+        </button>
+        <button type="button" onclick="setDrawerDifficulty(1)" data-drawer-diff="1"
+          class="drawer-diff-btn px-3 py-1 rounded-lg text-xs font-extrabold text-slate-300">
+          Orta (B1)
+        </button>
+        <button type="button" onclick="setDrawerDifficulty(2)" data-drawer-diff="2"
+          class="drawer-diff-btn px-3 py-1 rounded-lg text-xs font-extrabold text-slate-300">
+          Zor (C1)
+        </button>
+      </div>
+      <input type="text" id="drawerSearchInput" oninput="renderDrawerCards()" placeholder="Kelime veya okunuş ara..."
+        class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+    </div>
+
+    <!-- Kart Listesi -->
+    <div id="drawerCardsList" class="p-4 overflow-y-auto space-y-3 flex-1">
+      <!-- JS ile doldurulacak -->
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- OYUNCU AD / YENİ OYUNCU MODALI                                       -->
+  <!-- ===================================================================== -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-xl font-bold text-white display-font">🎮 Tek Oyuncu Tur Ayarı</h3>
+      <p class="text-xs sm:text-sm text-slate-300 mt-1">
+        Her oyuncu tek başına 3 zorluk turunu (Kolay → Orta → Zor) sırayla oynar. Her turda 26 harf ve maksimum 26 puan vardır.
+      </p>
+
+      <form onsubmit="savePlayerName(event)" class="mt-4 space-y-4">
+        <div>
+          <label for="playerNameInput" class="block text-xs font-extrabold uppercase text-amber-300 mb-1.5">
+            Oyuncu Adı
+          </label>
+          <input type="text" id="playerNameInput" maxlength="24"
+            class="w-full px-4 py-2.5 rounded-2xl bg-slate-950 border border-slate-700 text-white font-semibold focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" onclick="closePlayerModal()"
+            class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">
+            Vazgeç
+          </button>
+          <button type="submit"
+            class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">
+            Kaydet & Devam Et
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TUR / OYUN SONU ÖZET MODALI                                         -->
+  <!-- ===================================================================== -->
+  <div id="summaryModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-amber-400/70 rounded-3xl max-w-md w-full p-6 sm:p-7 text-center shadow-2xl">
+      <div class="text-4xl mb-2">🌟</div>
+      <h3 id="summaryTitle" class="text-2xl font-bold text-white display-font">Tur Tamamlandı!</h3>
+      <p id="summarySubtitle" class="text-xs sm:text-sm text-slate-300 mt-1"></p>
+
+      <div class="my-5 grid grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-2xl bg-amber-400/15 border border-amber-400/40">
+          <div class="text-[11px] font-extrabold text-amber-300 uppercase">Bu Tur Puanı</div>
+          <div id="summaryRoundScore" class="text-2xl font-black text-white mt-0.5">0 / 26</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-indigo-500/15 border border-indigo-400/40">
+          <div class="text-[11px] font-extrabold text-indigo-300 uppercase">3 Tur Toplamı</div>
+          <div id="summaryGrandScore" class="text-2xl font-black text-amber-300 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div id="summaryActions" class="flex flex-col sm:flex-row gap-2.5">
+        <!-- JS ile dinamik butonlar -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KULLANICININ BELİRLEDİĞİ KELİME LİSTELERİ (KOLAY / ORTA / ZOR)
+    // =========================================================================
+    const ROUNDS_META = [
+      { key: "easy", title: "Kolay (A1/A2)", badge: "1. Tur • Kolay (A1/A2)", maxPoints: 26 },
+      { key: "medium", title: "Orta (B1)", badge: "2. Tur • Orta (B1)", maxPoints: 26 },
+      { key: "hard", title: "Zor (C1)", badge: "3. Tur • Zor (C1)", maxPoints: 26 }
+    ];
+
+    const WORD_BANK = {
+      easy: [
+        {
+          letter: "A", word: "Apple", pron: "EP-ıl",
+          trDef: "Genellikle kırmızı, yeşil veya sarı renkte, kütür kütür ve sevilen bir meyve.",
+          enDef: "A round fruit with red, green, or yellow skin and crisp white flesh.",
+          enBlank: "I eat a crunchy red ________ in my snack box every morning.",
+          trBlank: "Her sabah beslenme kutumda kütür kütür bir ________ yerim.",
+          distractors: ["Apricot", "Acorn", "Almond"]
+        },
+        {
+          letter: "B", word: "Bread", pron: "BRED",
+          trDef: "Un, su ve mayayla yapılan, dilimlenerek kahvaltı ve yemeklerde tüketilen temel yiyecek.",
+          enDef: "A common food made from flour, water, and usually yeast, baked in a loaf or slices.",
+          enBlank: "We bought warm ________ from the bakery for breakfast.",
+          trBlank: "Kahvaltı için fırından taze ve sıcak ________ aldık.",
+          distractors: ["Butter", "Bean", "Berry"]
+        },
+        {
+          letter: "C", word: "Cartoon", pron: "kar-TUUN",
+          trDef: "Çizimlerle hazırlanan, genellikle eğlenceli veya komik animasyon film ya da çizim.",
+          enDef: "An animated show, movie, or funny drawing made for entertainment.",
+          enBlank: "My little brother watches his favorite ________ after school.",
+          trBlank: "Küçük kardeşim okuldan sonra en sevdiği ________ izliyor.",
+          distractors: ["Camera", "Castle", "Candle"]
+        },
+        {
+          letter: "D", word: "Draw", pron: "DROO",
+          trDef: "Kalem veya boya kullanarak kağıt ya da yüzeyde şekil veya resim oluşturmak.",
+          enDef: "To make a picture, line, or shape on paper using a pencil, pen, or crayon.",
+          enBlank: "She loves to ________ funny characters in her notebook.",
+          trBlank: "Defterine komik karakterler ________ çok hoşuna gider.",
+          distractors: ["Drink", "Dance", "Drive"]
+        },
+        {
+          letter: "E", word: "Earn", pron: "ÖRN",
+          trDef: "Çalışarak veya çaba göstererek para ya da bir ödül/başarı elde etmek.",
+          enDef: "To get money by working, or receive something because of your effort.",
+          enBlank: "He helps out on weekends to ________ money for a new game.",
+          trBlank: "Yeni bir oyun için para ________ hafta sonları yardım ediyor.",
+          distractors: ["Eat", "Enter", "Enjoy"]
+        },
+        {
+          letter: "F", word: "Find", pron: "FAYND",
+          trDef: "Aranan veya kaybolan bir şeyi ya da birini görüp ortaya çıkarmak.",
+          enDef: "To discover or see someone or something that was lost or hidden.",
+          enBlank: "I can't ________ my eraser—did you see it on the desk?",
+          trBlank: "Silgimi ________—onu sıranın üstünde gördün mü?",
+          distractors: ["Fall", "Feel", "Fly"]
+        },
+        {
+          letter: "G", word: "Good", pron: "GUD",
+          trDef: "Beğenilen, kaliteli, hoş veya faydalı olan; kötü olmayan.",
+          enDef: "Pleasant, helpful, of high quality, or well-behaved; opposite of bad.",
+          enBlank: "That was a really ________ idea for our class game.",
+          trBlank: "Sınıf oyunumuz için gerçekten çok ________ bir fikirdi.",
+          distractors: ["Gold", "Gray", "Glad"]
+        },
+        {
+          letter: "H", word: "Horse", pron: "HORS",
+          trDef: "Dört bacaklı, hızlı koşabilen, yeleli ve kuyruklu büyük memeli hayvan.",
+          enDef: "A large four-legged animal with a mane and tail that people can ride.",
+          enBlank: "We saw a brown ________ running across the green field.",
+          trBlank: "Yeşil çayırda koşan kahverengi bir ________ gördük.",
+          distractors: ["House", "Heart", "Honey"]
+        },
+        {
+          letter: "I", word: "Ill", pron: "İL",
+          trDef: "Kendini sağlıklı hissetmeyen, keyifsiz veya hasta olan.",
+          enDef: "Not feeling well; sick or unhealthy.",
+          enBlank: "He stayed home today because he felt ________ with a cold.",
+          trBlank: "Üşüttüğü için kendini ________ hissetti ve bugün evde kaldı.",
+          distractors: ["Ice", "Idea", "Ink"]
+        },
+        {
+          letter: "J", word: "Just", pron: "CAST",
+          trDef: "Yalnızca, sadece o kadar; ya da çok kısa bir süre önce olmuş olan.",
+          enDef: "Only or simply; or happening a very short time ago.",
+          enBlank: "I'm not hungry—I ________ want a glass of cold water.",
+          trBlank: "Aç değilim; ________ bir bardak soğuk su istiyorum.",
+          distractors: ["Jump", "Joke", "Juice"]
+        },
+        {
+          letter: "K", word: "Know", pron: "NOO",
+          trDef: "Bir bilgiye veya gerçeğe sahip olmak ya da birini/bir şeyi tanımak.",
+          enDef: "To have information in your mind, or be familiar with someone or something.",
+          enBlank: "Do you ________ the answer to this letter's question?",
+          trBlank: "Bu harfin sorusunun cevabını ________ musun?",
+          distractors: ["Keep", "Kick", "King"]
+        },
+        {
+          letter: "L", word: "Lose", pron: "LUUZ",
+          trDef: "Sahip olunan bir şeyi yitirmek, bulamamak ya da bir oyunda yenilmek.",
+          enDef: "To no longer have something, fail to find it, or not win a game.",
+          enBlank: "Be careful not to ________ your keys on the way home.",
+          trBlank: "Eve giderken anahtarlarını ________ dikkat et.",
+          distractors: ["Look", "Love", "Laugh"]
+        },
+        {
+          letter: "M", word: "Moon", pron: "MUUN",
+          trDef: "Gece gökyüzünde görülen ve Dünya'nın çevresinde dönen doğal gök cismi.",
+          enDef: "The bright object that orbits the Earth and shines in the night sky.",
+          enBlank: "The ________ looks big and bright in the night sky tonight.",
+          trBlank: "Bu gece gökyüzünde ________ büyük ve parlak görünüyor.",
+          distractors: ["Milk", "Map", "Mouse"]
+        },
+        {
+          letter: "N", word: "Notice", pron: "NO-tıs",
+          trDef: "Bir şeyi veya bir değişikliği görmek, duymak ya da farkına varmak.",
+          enDef: "To see, hear, or become aware of something or someone.",
+          enBlank: "Did you ________ that the weather got warmer today?",
+          trBlank: "Bugün havanın ısındığını ________ mi?",
+          distractors: ["Name", "Near", "Nose"]
+        },
+        {
+          letter: "O", word: "Okay", pron: "o-KEY",
+          trDef: "Kabul edilebilir, sorunsuz veya 'anlaştık, tamam' anlamında kullanılan ifade.",
+          enDef: "All right, acceptable, or fine; also used to agree.",
+          enBlank: "Is it ________ if we start the next letter right now?",
+          trBlank: "Sıradaki harfe hemen başlasak ________ olur mu?",
+          distractors: ["Open", "Orange", "Owl"]
+        },
+        {
+          letter: "P", word: "Play", pron: "PLEY",
+          trDef: "Eğlenmek için oyun oynamak, spor yapmak veya müzik aleti çalmak.",
+          enDef: "To take part in a game or sport, or make music with an instrument.",
+          enBlank: "Let's ________ this round carefully and try to get a high score.",
+          trBlank: "Bu turu dikkatli ________ ve yüksek puan almaya çalışalım.",
+          distractors: ["Paint", "Park", "Peach"]
+        },
+        {
+          letter: "Q", word: "Queen", pron: "KWİİN",
+          trDef: "Krallıkta hüküm süren kadın hükümdar veya kralın eşi.",
+          enDef: "A female ruler of a country, or the wife of a king.",
+          enBlank: "In the story, the ________ wore a shiny golden crown.",
+          trBlank: "Hikayede ________ parlak altın bir taç takıyordu.",
+          distractors: ["Quilt", "Quail", "Quest"]
+        },
+        {
+          letter: "R", word: "Round", pron: "RAUND",
+          trDef: "Top veya daire gibi köşesiz ve eğri biçimli olan; ya da oyunun tek turu.",
+          enDef: "Shaped like a circle or ball; or one turn or stage of a game.",
+          enBlank: "The wheel in the center is ________ and has 26 letters.",
+          trBlank: "Ortadaki çark ________ ve 26 harften oluşuyor.",
+          distractors: ["Rain", "River", "Rice"]
+        },
+        {
+          letter: "S", word: "Start", pron: "START",
+          trDef: "Bir işe, oyuna veya etkinliğe ilk adımı atmak, başlatmak.",
+          enDef: "To begin doing something or make something happen.",
+          enBlank: "Are you ready to ________ the game from letter A?",
+          trBlank: "Oyuna A harfinden ________ hazır mısın?",
+          distractors: ["School", "Smile", "Snow"]
+        },
+        {
+          letter: "T", word: "Television", pron: "TEL-ı-vi-jın",
+          trDef: "Görüntü ve ses yayınlarını gösteren ekranlı ev cihazı.",
+          enDef: "A device with a screen used to watch programs and shows.",
+          enBlank: "We watched a fun nature show on ________ last night.",
+          trBlank: "Dün akşam ________ eğlenceli bir doğa programı izledik.",
+          distractors: ["Table", "Tiger", "Train"]
+        },
+        {
+          letter: "U", word: "Umbrella", pron: "am-BREL-ı",
+          trDef: "Yağmurdan veya güneşten korunmak için baş üzerinde tutulan araç.",
+          enDef: "A folding object held over your head to stay dry in the rain.",
+          enBlank: "Take your ________ with you because it is raining outside.",
+          trBlank: "Dışarıda yağmur yağdığı için ________ yanına al.",
+          distractors: ["Uncle", "Uniform", "Unit"]
+        },
+        {
+          letter: "V", word: "Volleyball", pron: "VOL-i-bool",
+          trDef: "İki takımın yüksek bir file üzerinden topu yere düşürmeden oynadığı spor.",
+          enDef: "A sport where two teams hit a ball over a high net with their hands.",
+          enBlank: "We played ________ in PE class and won the match.",
+          trBlank: "Beden eğitimi dersinde ________ oynadık ve maçı kazandık.",
+          distractors: ["Village", "Voice", "Van"]
+        },
+        {
+          letter: "W", word: "World", pron: "WÖRLD",
+          trDef: "Üzerinde yaşadığımız gezegen veya tüm insanlar ve yerler.",
+          enDef: "The Earth, or all people, countries, and places everywhere.",
+          enBlank: "Students all around the ________ learn English every day.",
+          trBlank: "________ dört bir yanındaki öğrenciler her gün İngilizce öğreniyor.",
+          distractors: ["Water", "Window", "Wolf"]
+        },
+        {
+          letter: "X", word: "eXtra", pron: "EKS-trı",
+          trDef: "Normal miktara ek olarak verilen, fazladan olan. (İçinde X harfi geçer.)",
+          enDef: "Added to what is usual or normal; more than expected. (Contains X.)",
+          enBlank: "We got five ________ minutes to finish our homework.",
+          trBlank: "Ödevimizi bitirmek için beş ________ dakika kazandık.",
+          distractors: ["eXit", "eXam", "eXpensive"]
+        },
+        {
+          letter: "Y", word: "Year", pron: "YIR",
+          trDef: "12 ay veya yaklaşık 365 gün süren zaman dilimi; yıl.",
+          enDef: "A period of twelve months or 365 days.",
+          enBlank: "There are twelve months in one ________.",
+          trBlank: "Bir ________ on iki ay vardır.",
+          distractors: ["Yellow", "Yard", "Yogurt"]
+        },
+        {
+          letter: "Z", word: "Zero", pron: "Zİ-ro",
+          trDef: "Hiçbir şeyin veya miktarın olmadığını gösteren sayı (0).",
+          enDef: "The number 0, meaning nothing or no amount.",
+          enBlank: "We have ________ mistakes left in this easy round!",
+          trBlank: "Bu kolay turda hiç hatamız kalmadı, puanımız ________ eksikle ilerliyor!",
+          distractors: ["Zebra", "Zoo", "Zipper"]
+        }
+      ],
+
+      medium: [
+        {
+          letter: "A", word: "Achieve", pron: "ı-ÇİİV",
+          trDef: "Çaba ve çalışmayla bir hedefe veya sonuca ulaşmak; başarmak.",
+          enDef: "To succeed in reaching a goal or result through effort.",
+          enBlank: "If you practice every day, you can ________ your score goal.",
+          trBlank: "Her gün pratik yaparsan puan hedefine ________.",
+          distractors: ["Avoid", "Admit", "Adopt"]
+        },
+        {
+          letter: "B", word: "Behave", pron: "bi-HEYV",
+          trDef: "Belirli bir durumda veya kişilere karşı tutum ve tavır sergilemek; davranmak.",
+          enDef: "To act or conduct yourself in a particular way toward others.",
+          enBlank: "Please ________ politely during the whole game.",
+          trBlank: "Tüm oyun boyunca lütfen nazikçe ________.",
+          distractors: ["Belong", "Borrow", "Breathe"]
+        },
+        {
+          letter: "C", word: "Cool", pron: "KUUL",
+          trDef: "Hoşa giden, etkileyici ve tarz sahibi; ya da hafif serin/sakin.",
+          enDef: "Impressively good or stylish; or slightly cold and calm.",
+          enBlank: "That circular A–Z wheel design looks super ________!",
+          trBlank: "Ortadaki yuvarlak A–Z çark tasarımı süper ________ görünüyor!",
+          distractors: ["Calm", "Careful", "Clever"]
+        },
+        {
+          letter: "D", word: "Deal", pron: "DİİL",
+          trDef: "İki taraf arasında varılan anlaşma; ya da bir durumla başa çıkmak.",
+          enDef: "An agreement or arrangement; or to handle a situation.",
+          enBlank: "We made a ________—you play the rounds and I keep track.",
+          trBlank: "Bir ________ yaptık; turları sen oynarsın, ben takip ederim.",
+          distractors: ["Decide", "Delay", "Depend"]
+        },
+        {
+          letter: "E", word: "Expand", pron: "ik-SPEND",
+          trDef: "Kapsamını, boyutunu veya bilgisini artırmak; genişletmek.",
+          enDef: "To become larger or make something bigger, broader, or more complete.",
+          enBlank: "Solving word games helps you ________ your vocabulary.",
+          trBlank: "Kelime oyunları çözmek kelime hazneni ________ yardımcı olur.",
+          distractors: ["Explain", "Explore", "Expect"]
+        },
+        {
+          letter: "F", word: "Furious", pron: "FYUR-i-ıs",
+          trDef: "Aşırı derecede kızgın ve öfkeli olan; küplere binmiş.",
+          enDef: "Extremely angry.",
+          enBlank: "He was ________ when his browser closed before saving.",
+          trBlank: "Kaydetmeden tarayıcı kapanınca çok sinirlendi, resmen ________ oldu.",
+          distractors: ["Famous", "Fearless", "Friendly"]
+        },
+        {
+          letter: "G", word: "Goal", pron: "GOOL",
+          trDef: "Ulaşılmak istenen amaç veya hedef.",
+          enDef: "Something you aim to achieve or reach.",
+          enBlank: "My ________ in this round is to answer as many letters as I can.",
+          trBlank: "Bu turdaki ________ olabildiğince çok harfi bilmek.",
+          distractors: ["Group", "Guide", "Gift"]
+        },
+        {
+          letter: "H", word: "Hide", pron: "HAYD",
+          trDef: "Görünmeyecek veya bulunmayacak bir yere koymak ya da saklanmak.",
+          enDef: "To put something out of sight or stay out of view.",
+          enBlank: "Don't ________ the answer key—we are testing our memory!",
+          trBlank: "Cevap anahtarını ________; hafızamızı test ediyoruz!",
+          distractors: ["Hope", "Hunt", "Hurry"]
+        },
+        {
+          letter: "I", word: "Inside", pron: "in-SAYD",
+          trDef: "Bir şeyin veya bir yerin iç kısmında ya da içine doğru.",
+          enDef: "In or into an enclosed space, building, or area.",
+          enBlank: "Look ________ the wheel to see the big PASSAPAROLA title.",
+          trBlank: "Büyük PASSAPAROLA başlığını görmek için çarkın ________ bak.",
+          distractors: ["Instead", "Invite", "Invent"]
+        },
+        {
+          letter: "J", word: "Joy", pron: "COY",
+          trDef: "Derin mutluluk, sevinç ve iç açıcı keyif duygusu.",
+          enDef: "A feeling of great happiness and delight.",
+          enBlank: "Getting a +1 point brought pure ________ to the player.",
+          trBlank: "+1 puan almak oyuncuya büyük bir ________ verdi.",
+          distractors: ["Judge", "Join", "Journey"]
+        },
+        {
+          letter: "K", word: "Knowledge", pron: "NOL-ıc",
+          trDef: "Öğrenme, deneyim veya araştırma yoluyla edinilen bilgi birikimi.",
+          enDef: "Information, understanding, and skills gained through learning.",
+          enBlank: "General ________ helps you spot the right word faster.",
+          trBlank: "Genel ________ doğru kelimeyi daha hızlı yakalamanı sağlar.",
+          distractors: ["Kindness", "Kitchen", "Knight"]
+        },
+        {
+          letter: "L", word: "Limit", pron: "Lİ-mıt",
+          trDef: "İzin verilen veya mümkün olan en yüksek nokta; sınır veya sınırlamak.",
+          enDef: "The greatest or smallest amount allowed; or to set a boundary.",
+          enBlank: "Each round has a ________ of 26 letters and 26 points.",
+          trBlank: "Her turun 26 harf ve 26 puanlık bir ________ var.",
+          distractors: ["Listen", "Local", "Lucky"]
+        },
+        {
+          letter: "M", word: "Mountain", pron: "MAWN-tın",
+          trDef: "Çevresine göre çok yüksek, dik yamaçlı büyük doğal yükselti; dağ.",
+          enDef: "A very high natural hill with steep sides.",
+          enBlank: "We hiked up the ________ and saw the whole valley.",
+          trBlank: "________ tırmandık ve bütün vadinin manzarasını gördük.",
+          distractors: ["Market", "Message", "Mirror"]
+        },
+        {
+          letter: "N", word: "Nervous", pron: "NÖR-vıs",
+          trDef: "Bir durum veya sınav öncesi tedirgin, gergin veya endişeli hisseden.",
+          enDef: "Worried, anxious, or slightly tense about something.",
+          enBlank: "It is normal to feel a bit ________ before the Hard round.",
+          trBlank: "Zor turdan önce biraz ________ hissetmek gayet normal.",
+          distractors: ["Natural", "Necessary", "Normal"]
+        },
+        {
+          letter: "O", word: "Overcome", pron: "o-vır-KAM",
+          trDef: "Bir zorluğu, engeli veya korkuyu başarıyla yenmek; üstesinden gelmek.",
+          enDef: "To succeed in dealing with or defeating a difficulty or problem.",
+          enBlank: "With focus and practice, you can ________ tricky questions.",
+          trBlank: "Odaklanıp pratik yaparak zor soruları ________.",
+          distractors: ["Operate", "Offer", "Order"]
+        },
+        {
+          letter: "P", word: "Presentation", pron: "pre-zın-TEY-şın",
+          trDef: "Bir konuyu, projeyi veya fikri bir topluluğun önünde anlatma biçimi; sunum.",
+          enDef: "A talk or display in which a topic or project is explained.",
+          enBlank: "She prepared clear examples for her English ________.",
+          trBlank: "İngilizce ________ için net örnekler hazırladı.",
+          distractors: ["Prediction", "Preparation", "Protection"]
+        },
+        {
+          letter: "Q", word: "Quit", pron: "KWİT",
+          trDef: "Bir işe veya oyuna devam etmeyi bırakmak; vazgeçmek veya çıkmak.",
+          enDef: "To stop doing something, give up, or leave a game.",
+          enBlank: "Never ________ when you hit a tough letter—use Pas if needed!",
+          trBlank: "Zor bir harfe gelince asla ________; gerekirse Pas de!",
+          distractors: ["Quiet", "Quite", "Quote"]
+        },
+        {
+          letter: "R", word: "Reality", pron: "ri-EL-ı-ti",
+          trDef: "Hayal veya kurgu olmayan, gerçekten var olan durum; gerçeklik.",
+          enDef: "The state of things as they actually exist rather than imagined.",
+          enBlank: "In ________, learning vocabulary step by step works best.",
+          trBlank: "________, kelime öğrenmek adım adım ilerleyince en iyi sonucu verir.",
+          distractors: ["Reason", "Recipe", "Record"]
+        },
+        {
+          letter: "S", word: "Sign in", pron: "SAYN İN",
+          trDef: "Bir hesaba, siteye veya sisteme kullanıcı bilgileriyle giriş yapmak.",
+          enDef: "To enter your details to access an account or system.",
+          enBlank: "Please ________ to your account before starting the quiz.",
+          trBlank: "Testi başlatmadan önce lütfen hesabına ________.",
+          distractors: ["Sit down", "Show up", "Slow down"]
+        },
+        {
+          letter: "T", word: "Tolerate", pron: "TOL-ı-reyt",
+          trDef: "Hoşa gitmeyen bir duruma veya davranışa sabır göstermek; katlanmak.",
+          enDef: "To accept or put up with something unpleasant without stopping it.",
+          enBlank: "I cannot ________ people giving away answers early.",
+          trBlank: "Cevapları erken söyleyen kişilere ________.",
+          distractors: ["Translate", "Transport", "Treasure"]
+        },
+        {
+          letter: "U", word: "Understand", pron: "an-dır-STEND",
+          trDef: "Bir sözün, kuralın veya durumun anlamını kavramak; anlamak.",
+          enDef: "To know the meaning of something or how it works.",
+          enBlank: "Do you ________ how +1, 0, and -1 scoring works?",
+          trBlank: "+1, 0 ve -1 puanlamanın nasıl işlediğini ________ musun?",
+          distractors: ["Underline", "Unpack", "Update"]
+        },
+        {
+          letter: "V", word: "Visit", pron: "Vİ-zıt",
+          trDef: "Bir kişiyi veya yeri görmek, vakit geçirmek amacıyla gitmek; ziyaret etmek.",
+          enDef: "To go to see a person or place for a short time.",
+          enBlank: "We plan to ________ our cousins over the weekend.",
+          trBlank: "Hafta sonu kuzenlerimizi ________ planlıyoruz.",
+          distractors: ["Voice", "Vote", "Voyage"]
+        },
+        {
+          letter: "W", word: "Wide", pron: "WAYD",
+          trDef: "Bir kenardan diğer kenara mesafesi fazla olan; geniş.",
+          enDef: "Having a great distance from one side to the other; broad.",
+          enBlank: "The screen has a ________ layout so everything fits cleanly.",
+          trBlank: "Her şey düzenli sığsın diye ekran ________ bir düzene sahip.",
+          distractors: ["Wild", "Wise", "Wood"]
+        },
+        {
+          letter: "X", word: "eXample", pron: "ig-ZEM-pıl",
+          trDef: "Bir kuralı veya fikri açıklamak için verilen örnek. (İçinde X harfi geçer.)",
+          enDef: "A typical case used to explain or illustrate a rule or idea. (Contains X.)",
+          enBlank: "Every question shows both an English and a Turkish ________ sentence.",
+          trBlank: "Her soruda hem İngilizce hem Türkçe ________ cümle yer alır.",
+          distractors: ["eXercise", "eXciting", "eXplore"]
+        },
+        {
+          letter: "Y", word: "Yearn", pron: "YÖRN",
+          trDef: "Bir şeyi veya birini güçlü bir istekle özlemek, arzulamak.",
+          enDef: "To have a strong desire or longing for something or someone.",
+          enBlank: "After a busy school week, everyone starts to ________ for rest.",
+          trBlank: "Yoğun bir okul haftasından sonra herkes dinlenmeyi ________.",
+          distractors: ["Yawn", "Yield", "Young"]
+        },
+        {
+          letter: "Z", word: "Zeal", pron: "ZİİL",
+          trDef: "Bir amaca veya işe karşı duyulan güçlü şevk, coşku ve gayret.",
+          enDef: "Great energy, enthusiasm, and eagerness in pursuing something.",
+          enBlank: "She played all three difficulty rounds with energy and ________.",
+          trBlank: "Üç zorluk turunu da enerji ve ________ oynadı.",
+          distractors: ["Zone", "Zigzag", "Zest"]
+        }
+      ],
+
+      hard: [
+        {
+          letter: "A", word: "Anonymous", pron: "ı-NON-ı-mıs",
+          trDef: "Kimliği gizli tutulan veya adı bilinmeyen; anonim.",
+          enDef: "Having a name or identity that is not known or not made public.",
+          enBlank: "The helpful note was left by an ________ classmate.",
+          trBlank: "Yardımcı not ________ bir sınıf arkadaşı tarafından bırakılmıştı.",
+          distractors: ["Ambitious", "Abundant", "Accurate"]
+        },
+        {
+          letter: "B", word: "Boost", pron: "BUUST",
+          trDef: "Bir şeyin seviyesini, gücünü veya başarısını artırmak; desteklemek.",
+          enDef: "To increase, improve, or help something grow or succeed.",
+          enBlank: "Correct answers ________ your round score by one point.",
+          trBlank: "Doğru cevaplar tur puanını bir puan ________.",
+          distractors: ["Blame", "Boast", "Bounce"]
+        },
+        {
+          letter: "C", word: "Coincidence", pron: "ko-İN-sı-dıns",
+          trDef: "Planlanmadan, tamamen şans eseri aynı anda gerçekleşen olay; tesadüf.",
+          enDef: "Two similar events happening by chance at the same time without a plan.",
+          enBlank: "We both picked the exact same word—what a ________!",
+          trBlank: "İkimiz de tam aynı kelimeyi seçtik; ne büyük bir ________!",
+          distractors: ["Confidence", "Consequence", "Competence"]
+        },
+        {
+          letter: "D", word: "Disorder", pron: "dis-OR-dır",
+          trDef: "Düzenin bozulması, karışıklık veya işleyiş bozukluğu.",
+          enDef: "A lack of order or organization; confusion, or a medical condition.",
+          enBlank: "After the rush, the notes on the desk were in complete ________.",
+          trBlank: "Aceleden sonra masadaki notlar tam bir ________ içindeydi.",
+          distractors: ["Discovery", "Distance", "Diversity"]
+        },
+        {
+          letter: "E", word: "Establish", pron: "is-TEB-liş",
+          trDef: "Bir sistem, kural veya kurum oluşturmak ya da bir gerçeği kanıtlamak.",
+          enDef: "To create or set up a system, rule, or organization; or prove a fact.",
+          enBlank: "We want to ________ clear rules for our class game.",
+          trBlank: "Sınıf oyunumuz için net kurallar ________ istiyoruz.",
+          distractors: ["Estimate", "Evaluate", "Exaggerate"]
+        },
+        {
+          letter: "F", word: "Flexible", pron: "FLEK-sı-bıl",
+          trDef: "Kolayca bükülebilen veya değişen koşullara uyum sağlayabilen; esnek.",
+          enDef: "Able to bend easily or adapt easily to changing situations.",
+          enBlank: "Our study plan is ________ enough to fit your schedule.",
+          trBlank: "Çalışma planımız programına uyacak kadar ________.",
+          distractors: ["Fragile", "Fluent", "Frequent"]
+        },
+        {
+          letter: "G", word: "Gluttony", pron: "GLAT-ı-ni",
+          trDef: "İhtiyacın çok üzerinde yemek yeme veya tüketme aşırılığı; oburluk.",
+          enDef: "Habitual greed or excess in eating or consuming.",
+          enBlank: "Eating four slices of cake in one sitting felt like ________!",
+          trBlank: "Tek oturuşta dört dilim pasta yemek resmen ________ gibiydi!",
+          distractors: ["Gratitude", "Generosity", "Grief"]
+        },
+        {
+          letter: "H", word: "Highlight", pron: "HAY-layt",
+          trDef: "Bir şeyin en önemli veya dikkat çekici kısmını belirtmek; vurgulamak.",
+          enDef: "To draw special attention to an important part or detail.",
+          enBlank: "The card helps ________ both the Turkish and English clues.",
+          trBlank: "Kart hem Türkçe hem İngilizce ipuçlarını ________ yardımcı olur.",
+          distractors: ["Hesitate", "Hinder", "Hostile"]
+        },
+        {
+          letter: "I", word: "Identify", pron: "ay-DEN-tı-fay",
+          trDef: "Bir şeyin veya birinin ne olduğunu ya da kim olduğunu tespit etmek; tanımlamak.",
+          enDef: "To recognize and name someone or something accurately.",
+          enBlank: "Can you ________ the right word from the four choices?",
+          trBlank: "Dört seçenek arasından doğru kelimeyi ________ misin?",
+          distractors: ["Ignore", "Illustrate", "Imitate"]
+        },
+        {
+          letter: "J", word: "Justice", pron: "CAS-tıs",
+          trDef: "Hak ve hukuka uygunluk, adalet.",
+          enDef: "Fairness in how people are treated and the system of laws supporting it.",
+          enBlank: "Fair rules are essential for ________ in every competition.",
+          trBlank: "Her yarışmada ________ için adil kurallar şarttır.",
+          distractors: ["Jealousy", "Jargon", "Jubilee"]
+        },
+        {
+          letter: "K", word: "Knowledgeable", pron: "NOL-ıc-ı-bıl",
+          trDef: "Belirli bir konuda geniş bilgiye ve anlayışa sahip olan; bilgili.",
+          enDef: "Knowing a lot about many things or about a particular subject.",
+          enBlank: "By checking the host cards, you will be super ________.",
+          trBlank: "Sunucu kartlarına bakarak süper ________ olacaksın.",
+          distractors: ["Keen", "Kindred", "Knack"]
+        },
+        {
+          letter: "L", word: "Lack", pron: "LEK",
+          trDef: "Gerekli veya beklenen bir şeyin az olması ya da bulunmaması; eksiklik.",
+          enDef: "Not having enough of something, or not having it at all.",
+          enBlank: "A ________ of sleep can make focusing harder during a game.",
+          trBlank: "Uyku ________ oyun sırasında odaklanmayı zorlaştırabilir.",
+          distractors: ["Leisure", "Loyal", "Lucid"]
+        },
+        {
+          letter: "M", word: "Manage", pron: "ME-nıc",
+          trDef: "Bir işi veya zamanı idare etmek ya da zor bir şeyi başarmak.",
+          enDef: "To handle or organize something, or succeed in doing something difficult.",
+          enBlank: "How do you ________ to finish all 26 letters so smoothly?",
+          trBlank: "26 harfin tamamını bu kadar akıcı bitirmeyi nasıl ________?",
+          distractors: ["Maintain", "Measure", "Mention"]
+        },
+        {
+          letter: "N", word: "Noticeable", pron: "NO-tıs-ı-bıl",
+          trDef: "Kolayca görülebilen, hissedilebilen veya dikkat çeken; fark edilir.",
+          enDef: "Easy to see, hear, or recognize; clear enough to attract attention.",
+          enBlank: "There is a ________ difference between Easy and Hard words.",
+          trBlank: "Kolay ve Zor kelimeler arasında ________ bir fark var.",
+          distractors: ["Notable", "Novel", "Nuance"]
+        },
+        {
+          letter: "O", word: "Observer", pron: "ıb-ZÖRV-ır",
+          trDef: "Olayları veya davranışları dikkatle izleyen kişi; gözlemci.",
+          enDef: "Someone who watches events or people carefully.",
+          enBlank: "A careful ________ notices every clue in the sentence.",
+          trBlank: "Dikkatli bir ________ cümledeki her ipucunu fark eder.",
+          distractors: ["Obstacle", "Opponent", "Outcome"]
+        },
+        {
+          letter: "P", word: "Potential", pron: "pı-TEN-şıl",
+          trDef: "Gelişme veya başarıya ulaşma ihtimali olan gizli güç; potansiyel.",
+          enDef: "Having qualities or abilities that may develop into future success.",
+          enBlank: "Every player has the ________ to score high in the C1 round.",
+          trBlank: "Her oyuncunun C1 turunda yüksek puan alma ________ var.",
+          distractors: ["Practical", "Precious", "Primary"]
+        },
+        {
+          letter: "Q", word: "Quality", pron: "KWOL-ı-ti",
+          trDef: "Bir şeyin ne kadar iyi veya değerli olduğu; kalite veya nitelik.",
+          enDef: "How good or bad something is; or a standard feature.",
+          enBlank: "Good questions improve the ________ of any word game.",
+          trBlank: "İyi sorular her kelime oyununun ________ artırır.",
+          distractors: ["Quantity", "Quarrel", "Quest"]
+        },
+        {
+          letter: "R", word: "Remorse", pron: "ri-MORS",
+          trDef: "Yapılan bir hata yüzünden duyulan güçlü üzüntü ve pişmanlık.",
+          enDef: "Deep regret and guilt for having done something wrong.",
+          enBlank: "He felt genuine ________ after rushing into a wrong guess.",
+          trBlank: "Aceleyle yanlış tahmin yapınca içten bir ________ duydu.",
+          distractors: ["Reluctance", "Resource", "Rivalry"]
+        },
+        {
+          letter: "S", word: "Significant", pron: "sig-Nİ-fı-kınt",
+          trDef: "Dikkate değer, büyük önem taşıyan; kayda değer.",
+          enDef: "Important, large enough to be noticed, or meaningful.",
+          enBlank: "Reaching 20+ points in the Hard round is a ________ achievement.",
+          trBlank: "Zor turda 20 ve üzeri puana ulaşmak ________ bir başarıdır.",
+          distractors: ["Sincere", "Stubborn", "Subtle"]
+        },
+        {
+          letter: "T", word: "Transparent", pron: "trans-PE-rınt",
+          trDef: "Arkasındakini gösterecek kadar berrak olan veya gizlisi saklısı bulunmayan; şeffaf.",
+          enDef: "Clear enough to see through, or open and honest without secrets.",
+          enBlank: "The scoring rules here are completely ________: +1, 0, or -1.",
+          trBlank: "Buradaki puanlama kuralları tamamen ________: +1, 0 veya -1.",
+          distractors: ["Tedious", "Trivial", "Turbulent"]
+        },
+        {
+          letter: "U", word: "Unusual", pron: "an-YU-ju-ıl",
+          trDef: "Genellikle görülen veya beklenen durumdan farklı olan; olağandışı.",
+          enDef: "Different from what is usual, normal, or expected.",
+          enBlank: "Seeing snow in mid-spring would be pretty ________.",
+          trBlank: "Bahar ortasında kar görmek oldukça ________ olurdu.",
+          distractors: ["Uncertain", "Unique", "Unlikely"]
+        },
+        {
+          letter: "V", word: "Valid", pron: "VE-lıd",
+          trDef: "Kabul edilebilir, mantıklı veya sağlam gerekçeye dayanan; geçerli.",
+          enDef: "Acceptable, logical, or based on sound reasoning and truth.",
+          enBlank: "That is a ________ point—let's double-check the clue.",
+          trBlank: "Bu ________ bir nokta; ipucunu tekrar kontrol edelim.",
+          distractors: ["Vague", "Vast", "Vivid"]
+        },
+        {
+          letter: "W", word: "Waver", pron: "VEY-vır",
+          trDef: "Bir karar veya fikirde gidip gelmek, tereddüt etmek.",
+          enDef: "To hesitate or become uncertain about a decision or belief.",
+          enBlank: "She did not ________ once she spotted the right option.",
+          trBlank: "Doğru seçeneği görünce hiç ________.",
+          distractors: ["Wary", "Widespread", "Wither"]
+        },
+        {
+          letter: "X", word: "Xenophobia", pron: "ze-nı-FO-bi-ı",
+          trDef: "Farklı ülkelerden veya kültürlerden insanlara karşı duyulan korku veya önyargı; yabancı düşmanlığı.",
+          enDef: "Dislike or fear of people from other countries or cultures.",
+          enBlank: "Empathy and dialogue help overcome ________.",
+          trBlank: "Empati ve diyalog ________ aşmaya yardımcı olur.",
+          distractors: ["Xerox", "Xylophone", "Xenial"]
+        },
+        {
+          letter: "Y", word: "Yearn", pron: "YÖRN",
+          trDef: "Bir şeyi veya birini güçlü bir istekle özlemek, can atmak.",
+          enDef: "To have a strong desire or longing for something or someone.",
+          enBlank: "After long study sessions, students often ________ for a break.",
+          trBlank: "Uzun çalışma seanslarından sonra öğrenciler sıkça mola vermeyi ________.",
+          distractors: ["Yield", "Yell", "Yearbook"]
+        },
+        {
+          letter: "Z", word: "Zeal", pron: "ZİİL",
+          trDef: "Bir amaca veya işe karşı duyulan güçlü şevk, coşku ve gayret.",
+          enDef: "Great energy, enthusiasm, and eagerness in pursuing a goal.",
+          enBlank: "She tackled every single letter from A to Z with ________.",
+          trBlank: "A'dan Z'ye her harfin üzerine ________ gitti.",
+          distractors: ["Zenith", "Zephyr", "Zealous"]
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. TEK OYUNCU SIRALI TUR DURUMU (STATE)
+    // =========================================================================
+    let playerName = "Oyuncu 1";
+    let currentRoundIndex = 0; // 0: Kolay (A1/A2), 1: Orta (B1), 2: Zor (C1)
+    let currentLetterIndex = 0; // 0..25 (A..Z)
+    let drawerDiffIndex = 0;
+
+    // Her zorluk turu için 26 harfin durumu: 'pending' | 'correct' | 'wrong' | 'passed'
+    const roundStates = [
+      new Array(26).fill("pending"),
+      new Array(26).fill("pending"),
+      new Array(26).fill("pending")
+    ];
+
+    // Her soru için karıştırılmış 4 şık önbelleği (aynı soruda şıkların yerinin zıplamaması için)
+    const optionCache = {
+      easy: {},
+      medium: {},
+      hard: {}
+    };
+
+    // Mevcut soruda cevap verilip verilmediği (geri bildirim gösterilirken)
+    let isQuestionAnsweredInTurn = false;
+
+    // =========================================================================
+    // 3. PUAN HESAPLAMA YARDIMCILARI (+1 DOĞRU, 0 PAS, -1 YANLIŞ)
+    // =========================================================================
+    function getRoundStats(roundIdx) {
+      const states = roundStates[roundIdx];
+      let correct = 0;
+      let wrong = 0;
+      let passed = 0;
+      for (const st of states) {
+        if (st === "correct") correct++;
+        else if (st === "wrong") wrong++;
+        else if (st === "passed") passed++;
+      }
+      // Her tur başına maksimum 26 puan (doğru +1, yanlış -1, pas 0)
+      const rawPoints = correct - wrong;
+      const points = Math.min(26, rawPoints);
+      return { correct, wrong, passed, points };
+    }
+
+    function getTotalAllRoundsPoints() {
+      return getRoundStats(0).points + getRoundStats(1).points + getRoundStats(2).points;
+    }
+
+    // =========================================================================
+    // 4. ŞIKLARI HAZIRLAMA (4 ŞIK: DOĞRU CEVAP + 3 ÇELDİRİCİ)
+    // =========================================================================
+    function getShuffledOptionsForQuestion(roundKey, letterIdx, item) {
+      const cacheKey = `${letterIdx}_${item.word}`;
+      if (optionCache[roundKey][cacheKey]) {
+        return optionCache[roundKey][cacheKey];
+      }
+
+      const pool = [item.word, ...item.distractors.slice(0, 3)];
+      // Fisher-Yates karıştırma
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      optionCache[roundKey][cacheKey] = pool;
+      return pool;
+    }
+
+    // =========================================================================
+    // 5. ÜST HARF ŞERİDİ VE BÜYÜK YUVARLAK ÇARK RENDER FONKSİYONLARI
+    // =========================================================================
+    function renderTopLetterStrip() {
+      const strip = document.getElementById("topLetterStrip");
+      const roundKey = ROUNDS_META[currentRoundIndex].key;
+      const items = WORD_BANK[roundKey];
+      const states = roundStates[currentRoundIndex];
+
+      strip.innerHTML = "";
+      items.forEach((item, idx) => {
+        const st = states[idx];
+        const isCurrent = idx === currentLetterIndex;
+
+        let cls = "bg-slate-800/90 text-slate-200 border-slate-700 hover:border-amber-300";
+        if (st === "correct") cls = "bg-emerald-500 text-slate-950 border-emerald-300";
+        else if (st === "wrong") cls = "bg-rose-600 text-white border-rose-300";
+        else if (st === "passed") cls = "bg-sky-500 text-slate-950 border-sky-200";
+
+        if (isCurrent) {
+          cls += " ring-2 ring-amber-300 bg-amber-400 text-slate-950 border-white scale-105";
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = item.letter;
+        btn.title = `${item.letter} harfi sorusuna git`;
+        btn.onclick = () => jumpToLetter(idx);
+        btn.className = `w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl border font-black text-xs sm:text-sm flex items-center justify-center transition cursor-pointer ${cls}`;
+        strip.appendChild(btn);
+      });
+    }
+
+    function renderCircularWheel() {
+      const ring = document.getElementById("circularAlphabet");
+      const roundKey = ROUNDS_META[currentRoundIndex].key;
+      const items = WORD_BANK[roundKey];
+      const states = roundStates[currentRoundIndex];
+      const total = items.length;
+      const radiusPercent = 43.5;
+
+      ring.innerHTML = "";
+      items.forEach((item, idx) => {
+        const angleDeg = -90 + (idx * (360 / total));
+        const angleRad = (angleDeg * Math.PI) / 180;
+        const x = 50 + radiusPercent * Math.cos(angleRad);
+        const y = 50 + radiusPercent * Math.sin(angleRad);
+
+        const st = states[idx];
+        const isCurrent = idx === currentLetterIndex;
+
+        let styleCls = "bg-slate-800/95 text-slate-100 border-slate-600 hover:border-amber-300";
+        if (st === "correct") styleCls = "bg-emerald-500 text-slate-950 border-emerald-200 shadow-md shadow-emerald-500/30";
+        else if (st === "wrong") styleCls = "bg-rose-600 text-white border-rose-300 shadow-md shadow-rose-600/30";
+        else if (st === "passed") styleCls = "bg-sky-500 text-slate-950 border-sky-200 shadow-md shadow-sky-500/30";
+
+        if (isCurrent) {
+          styleCls = "bg-amber-400 text-slate-950 border-white ring-2 ring-amber-200 is-current";
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = item.letter;
+        btn.style.left = `${x}%`;
+        btn.style.top = `${y}%`;
+        btn.onclick = () => jumpToLetter(idx);
+        btn.className = `wheel-letter w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 font-black text-xs sm:text-sm flex items-center justify-center cursor-pointer display-font ${styleCls}`;
+        ring.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 6. SORU KARTI, ŞIKLAR VE SKOR TABLOSUNU GÜNCELLEME
+    // =========================================================================
+    function renderAllUI() {
+      const roundMeta = ROUNDS_META[currentRoundIndex];
+      const roundKey = roundMeta.key;
+      const item = WORD_BANK[roundKey][currentLetterIndex];
+      const currentState = roundStates[currentRoundIndex][currentLetterIndex];
+
+      // Başlık ve tur adımları
+      document.getElementById("headerPlayerName").textContent = playerName;
+      document.getElementById("headerRoundText").textContent = `${currentRoundIndex + 1}/3 ${roundMeta.title}`;
+      document.getElementById("turnPlayerLabel").textContent = playerName;
+      document.getElementById("turnDifficultyBadge").textContent = `${roundMeta.badge} • Max 26 Puan`;
+
+      document.querySelectorAll(".round-step-btn").forEach((btn) => {
+        const rIdx = Number(btn.dataset.round);
+        if (rIdx === currentRoundIndex) {
+          btn.className = "round-step-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-amber-400 text-slate-950 shadow";
+        } else {
+          btn.className = "round-step-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-300 hover:text-white";
+        }
+      });
+
+      // Çark göbeği
+      document.getElementById("centerActiveLetter").textContent = item.letter;
+
+      // Soru kartı metinleri
+      document.getElementById("questionLetterBadge").textContent = item.letter;
+      document.getElementById("questionLetterMeta").textContent =
+        item.letter === "X"
+          ? "X HARFİ • İÇİNDE 'X' GEÇEN KELİME"
+          : `${item.letter} HARFİ • İLE BAŞLAYAN KELİME`;
+
+      let statusSuffix = "";
+      if (currentState === "passed") statusSuffix = " (Pas Geçilmiş Harf)";
+      else if (currentState === "correct") statusSuffix = " (Bu Harf Doğru Bilindi ✓)";
+      else if (currentState === "wrong") statusSuffix = " (Bu Harf Yanlış Bilindi ✗)";
+
+      document.getElementById("questionPromptTitle").textContent =
+        `${playerName} için ${roundMeta.title} sorusu${statusSuffix}`;
+
+      document.getElementById("trDefinitionText").textContent = item.trDef;
+      document.getElementById("enDefinitionText").textContent = item.enDef;
+      document.getElementById("enExampleText").textContent = item.enBlank;
+      document.getElementById("trExampleText").textContent = item.trBlank;
+
+      // 4 çoktan seçmeli şık (A, B, C, D)
+      const optionLabels = ["A", "B", "C", "D"];
+      const options = getShuffledOptionsForQuestion(roundKey, currentLetterIndex, item);
+      const optionsGrid = document.getElementById("optionsGrid");
+      optionsGrid.innerHTML = "";
+
+      options.forEach((optWord, idx) => {
+        const optBtn = document.createElement("button");
+        optBtn.type = "button";
+        optBtn.disabled = isQuestionAnsweredInTurn;
+        optBtn.onclick = () => handleChoiceSelect(optWord, optBtn);
+
+        let btnStyle = "bg-slate-950/85 hover:bg-slate-800 border-slate-700 hover:border-amber-400 text-white";
+        if (isQuestionAnsweredInTurn) {
+          if (optWord === item.word) {
+            btnStyle = "bg-emerald-600/30 border-emerald-400 text-emerald-200 ring-2 ring-emerald-400/50";
+          } else {
+            btnStyle = "bg-slate-950/50 border-slate-800 text-slate-400 opacity-75";
+          }
+        }
+
+        optBtn.className = `p-3.5 rounded-2xl border text-left font-bold text-sm sm:text-base flex items-center gap-3 transition active:scale-[0.99] cursor-pointer disabled:cursor-default ${btnStyle}`;
+        optBtn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg bg-slate-800 text-amber-300 font-black text-xs flex items-center justify-center shrink-0 border border-slate-700">
+            ${optionLabels[idx]}
+          </span>
+          <span class="truncate">${optWord}</span>
+        `;
+        optionsGrid.appendChild(optBtn);
+      });
+
+      // Pas / Sıradaki Harf butonları
+      const pasBtn = document.getElementById("pasButton");
+      const nextBtn = document.getElementById("nextButton");
+      if (isQuestionAnsweredInTurn) {
+        pasBtn.classList.add("hidden");
+        nextBtn.classList.remove("hidden");
+      } else {
+        pasBtn.classList.remove("hidden");
+        nextBtn.classList.add("hidden");
+        document.getElementById("answerFeedback").textContent = "";
+      }
+
+      // Skor paneli
+      const stats = getRoundStats(currentRoundIndex);
+      document.getElementById("statRoundPoints").innerHTML = `${stats.points}<span class="text-xs text-slate-400">/26</span>`;
+      document.getElementById("statCorrect").textContent = stats.correct;
+      document.getElementById("statPass").textContent = stats.passed;
+      document.getElementById("statWrong").textContent = stats.wrong;
+      document.getElementById("statTotalAllRounds").textContent = `${getTotalAllRoundsPoints()} Puan`;
+
+      renderTopLetterStrip();
+      renderCircularWheel();
+    }
+
+    // =========================================================================
+    // 7. CEVAP VERME, PAS GEÇME VE SIRALI HARF / TUR İLERLEMESİ
+    // =========================================================================
+    function handleChoiceSelect(selectedWord, clickedBtn) {
+      if (isQuestionAnsweredInTurn) return;
+      isQuestionAnsweredInTurn = true;
+
+      const roundKey = ROUNDS_META[currentRoundIndex].key;
+      const targetItem = WORD_BANK[roundKey][currentLetterIndex];
+      const feedbackEl = document.getElementById("answerFeedback");
+
+      if (selectedWord === targetItem.word) {
+        roundStates[currentRoundIndex][currentLetterIndex] = "correct";
+        clickedBtn.className = "p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-600/35 text-white font-extrabold text-sm sm:text-base flex items-center gap-3";
+        feedbackEl.className = "text-xs sm:text-sm font-extrabold text-emerald-400 flex items-center";
+        feedbackEl.textContent = `🎉 Doğru! "${targetItem.word}" (${targetItem.pron}) → +1 Puan`;
+      } else {
+        roundStates[currentRoundIndex][currentLetterIndex] = "wrong";
+        clickedBtn.className = "p-3.5 rounded-2xl border-2 border-rose-400 bg-rose-600/35 text-rose-100 font-extrabold text-sm sm:text-base flex items-center gap-3";
+        feedbackEl.className = "text-xs sm:text-sm font-extrabold text-rose-400 flex items-center";
+        feedbackEl.textContent = `❌ Yanlış! Doğru cevap: "${targetItem.word}" (${targetItem.pron}) → -1 Puan`;
+      }
+
+      // Diğer şıkları kilitle ve doğru şıkkı vurgula
+      const allOptBtns = document.querySelectorAll("#optionsGrid button");
+      allOptBtns.forEach((b) => {
+        b.disabled = true;
+        if (b.textContent.includes(targetItem.word)) {
+          b.classList.add("ring-2", "ring-emerald-400", "border-emerald-400");
+        }
+      });
+
+      // Skorları hemen güncelle
+      const stats = getRoundStats(currentRoundIndex);
+      document.getElementById("statRoundPoints").innerHTML = `${stats.points}<span class="text-xs text-slate-400">/26</span>`;
+      document.getElementById("statCorrect").textContent = stats.correct;
+      document.getElementById("statWrong").textContent = stats.wrong;
+      document.getElementById("statTotalAllRounds").textContent = `${getTotalAllRoundsPoints()} Puan`;
+
+      document.getElementById("pasButton").classList.add("hidden");
+      document.getElementById("nextButton").classList.remove("hidden");
+      renderTopLetterStrip();
+      renderCircularWheel();
+    }
+
+    function handlePass() {
+      if (isQuestionAnsweredInTurn) return;
+      roundStates[currentRoundIndex][currentLetterIndex] = "passed";
+      const stats = getRoundStats(currentRoundIndex);
+      document.getElementById("statRoundPoints").innerHTML = `${stats.points}<span class="text-xs text-slate-400">/26</span>`;
+      document.getElementById("statPass").textContent = stats.passed;
+      goToNextUnfinishedOrEnd();
+    }
+
+    function advanceAfterFeedback() {
+      goToNextUnfinishedOrEnd();
+    }
+
+    function goToNextUnfinishedOrEnd() {
+      const states = roundStates[currentRoundIndex];
+      // Önce henüz hiç cevaplanmamış ('pending') harf ara
+      for (let offset = 1; offset <= 26; offset++) {
+        const candidate = (currentLetterIndex + offset) % 26;
+        if (states[candidate] === "pending") {
+          currentLetterIndex = candidate;
+          isQuestionAnsweredInTurn = false;
+          renderAllUI();
+          return;
+        }
+      }
+
+      // Tüm harfler en az bir kez denendiyse pas geçilmiş ('passed') harf var mı bak
+      for (let offset = 1; offset <= 26; offset++) {
+        const candidate = (currentLetterIndex + offset) % 26;
+        if (states[candidate] === "passed") {
+          currentLetterIndex = candidate;
+          isQuestionAnsweredInTurn = false;
+          renderAllUI();
+          return;
+        }
+      }
+
+      // 26 harfin tamamı doğru veya yanlış olarak sonuçlandıysa tur özetini aç
+      isQuestionAnsweredInTurn = false;
+      renderAllUI();
+      openRoundSummaryModal();
+    }
+
+    function jumpToLetter(index) {
+      currentLetterIndex = index;
+      isQuestionAnsweredInTurn = false;
+      renderAllUI();
+    }
+
+    function selectDifficultyRound(roundIdx) {
+      currentRoundIndex = roundIdx;
+      currentLetterIndex = 0;
+      isQuestionAnsweredInTurn = false;
+      renderAllUI();
+    }
+
+    function resetCurrentRound() {
+      roundStates[currentRoundIndex] = new Array(26).fill("pending");
+      currentLetterIndex = 0;
+      isQuestionAnsweredInTurn = false;
+      renderAllUI();
+    }
+
+    // =========================================================================
+    // 8. TUR SONU ÖZET MODALI (SIRADAKİ ZORLUK TURUNA GEÇİŞ)
+    // =========================================================================
+    function openRoundSummaryModal() {
+      const meta = ROUNDS_META[currentRoundIndex];
+      const stats = getRoundStats(currentRoundIndex);
+      const grandTotal = getTotalAllRoundsPoints();
+      const hasNextRound = currentRoundIndex < ROUNDS_META.length - 1;
+
+      document.getElementById("summaryTitle").textContent = `${meta.title} Bitti!`;
+      document.getElementById("summarySubtitle").textContent = hasNextRound
+        ? `${playerName}, şimdi sıradaki zorluk turuna (${ROUNDS_META[currentRoundIndex + 1].title}) geçebilirsin!`
+        : `Harika iş ${playerName}! Üç zorluk turunu da tamamladın.`;
+
+      document.getElementById("summaryRoundScore").textContent = `${stats.points} / 26`;
+      document.getElementById("summaryGrandScore").textContent = `${grandTotal} Puan`;
+
+      const actionsDiv = document.getElementById("summaryActions");
+      if (hasNextRound) {
+        actionsDiv.innerHTML = `
+          <button type="button" onclick="closeSummaryModal(); selectDifficultyRound(${currentRoundIndex + 1});"
+            class="flex-1 py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm transition">
+            Sıradaki Tur: ${ROUNDS_META[currentRoundIndex + 1].title} →
+          </button>
+          <button type="button" onclick="closeSummaryModal(); resetCurrentRound();"
+            class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">
+            Bu Turu Tekrarla
+          </button>
+        `;
+      } else {
+        actionsDiv.innerHTML = `
+          <button type="button" onclick="closeSummaryModal(); startFreshPlayerTurn();"
+            class="flex-1 py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm transition">
+            Yeni Oyuncu ile Sıfırdan Başla
+          </button>
+          <button type="button" onclick="closeSummaryModal();"
+            class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">
+            Kapat
+          </button>
+        `;
+      }
+
+      document.getElementById("summaryModal").classList.remove("hidden");
+    }
+
+    function closeSummaryModal() {
+      document.getElementById("summaryModal").classList.add("hidden");
+    }
+
+    function startFreshPlayerTurn() {
+      for (let r = 0; r < 3; r++) {
+        roundStates[r] = new Array(26).fill("pending");
+      }
+      currentRoundIndex = 0;
+      currentLetterIndex = 0;
+      isQuestionAnsweredInTurn = false;
+      openPlayerModal();
+      renderAllUI();
+    }
+
+    // =========================================================================
+    // 9. OYUNCU ADI MODALI
+    // =========================================================================
+    function openPlayerModal() {
+      document.getElementById("playerNameInput").value = playerName;
+      document.getElementById("playerModal").classList.remove("hidden");
+    }
+
+    function closePlayerModal() {
+      document.getElementById("playerModal").classList.add("hidden");
+    }
+
+    function savePlayerName(e) {
+      e.preventDefault();
+      const val = document.getElementById("playerNameInput").value.trim();
+      if (val) playerName = val;
+      closePlayerModal();
+      renderAllUI();
+    }
+
+    // =========================================================================
+    // 10. SUNUCU KARTLARI ÇEKMECESİ (OKUNUŞ REHBERİ & TAM CÜMLELER)
+    // =========================================================================
+    function openStudyDrawer() {
+      drawerDiffIndex = currentRoundIndex;
+      updateDrawerTabs();
+      renderDrawerCards();
+      document.getElementById("studyDrawerBackdrop").classList.remove("hidden");
+      document.getElementById("studyDrawer").classList.remove("translate-x-full");
+    }
+
+    function closeStudyDrawer() {
+      document.getElementById("studyDrawer").classList.add("translate-x-full");
+      document.getElementById("studyDrawerBackdrop").classList.add("hidden");
+    }
+
+    function setDrawerDifficulty(diffIdx) {
+      drawerDiffIndex = diffIdx;
+      updateDrawerTabs();
+      renderDrawerCards();
+    }
+
+    function updateDrawerTabs() {
+      document.querySelectorAll(".drawer-diff-btn").forEach((btn) => {
+        const idx = Number(btn.dataset.drawerDiff);
+        if (idx === drawerDiffIndex) {
+          btn.className = "drawer-diff-btn px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950";
+        } else {
+          btn.className = "drawer-diff-btn px-3 py-1 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white";
+        }
+      });
+    }
+
+    function renderDrawerCards() {
+      const roundKey = ROUNDS_META[drawerDiffIndex].key;
+      const query = document.getElementById("drawerSearchInput").value.trim().toLowerCase();
+      const container = document.getElementById("drawerCardsList");
+
+      const filtered = WORD_BANK[roundKey].filter((item) =>
+        item.word.toLowerCase().includes(query) ||
+        item.pron.toLowerCase().includes(query) ||
+        item.trDef.toLowerCase().includes(query) ||
+        item.letter.toLowerCase().includes(query)
+      );
+
+      container.innerHTML = filtered.map((item) => {
+        const filledEn = item.enBlank.replace(/_{4,}/, item.word);
+        const filledTr = item.trBlank.replace(/_{4,}/, item.word);
+        return `
+          <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-amber-400/40 transition space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center display-font">
+                  ${item.letter}
+                </span>
+                <span class="text-base sm:text-lg font-extrabold text-white">${item.word}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30 text-xs font-bold">
+                  Okunuş: ${item.pron}
+                </span>
+              </div>
+              <button type="button" onclick="speakSpecificWord('${item.word.replace(/'/g, "\\'")}')" title="Telaffuzu Dinle"
+                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-bold text-white transition">
+                🔊
+              </button>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-200 font-medium">${item.trDef}</p>
+            <p class="text-xs text-sky-300 italic">${item.enDef}</p>
+            <div class="p-2.5 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-xs text-indigo-100 space-y-1">
+              <div><strong class="text-sky-300">EN:</strong> "${filledEn}"</div>
+              <div><strong class="text-amber-300">TR:</strong> "${filledTr}"</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 11. TELAFFUZ SESLENDİRME (WEB SPEECH API)
+    // =========================================================================
+    function pronounceTargetWord() {
+      const roundKey = ROUNDS_META[currentRoundIndex].key;
+      const word = WORD_BANK[roundKey][currentLetterIndex].word;
+      speakSpecificWord(word);
+    }
+
+    function speakSpecificWord(word) {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(word);
+        utter.lang = "en-US";
+        utter.rate = 0.9;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        // Ses motoru erişilemezse sessizce geç
+      }
+    }
+
+    // Başlangıç
+    window.onload = function () {
+      renderAllUI();
+    };
+  </script>
+</body>
+</html>
